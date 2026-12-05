@@ -12,25 +12,33 @@ app.use((req, res, next) => {
   next();
 });
 
-const ytData = {
-  ok: true,
-  channel: "Jarvis Monitored Channel",
-  subscribers: "Live / Webhook Synced",
-  latestVideo: "Latest update fetched via bridge",
-  updatedAt: new Date().toISOString()
-};
+let lastAction = null;
+
+function getChannelPayload() {
+  return {
+    ok: true,
+    channel: "ASFM Gaming",
+    handle: "@ASFMgaming45678",
+    channelUrl: "https://youtube.com/ASFMgaming45678",
+    subscribers: "Live / Webhook Synced",
+    latestVideo: "https://youtube.com/shorts/kaiDN3pIxzA?si=qiWPqSjs3FWhMUZR",
+    lastTriggeredAction: lastAction,
+    updatedAt: new Date().toISOString()
+  };
+}
 
 app.get('/', (req, res) => {
-  res.status(200).json({ ...ytData, updatedAt: new Date().toISOString() });
+  res.status(200).json(getChannelPayload());
 });
 
 app.get('/webhook', (req, res) => {
-  res.status(200).json({ ...ytData, updatedAt: new Date().toISOString() });
+  res.status(200).json(getChannelPayload());
 });
 
 app.post('/webhook', (req, res) => {
-  console.log('Webhook received:', req.body);
-  res.status(200).json({ ok: true, received: req.body });
+  lastAction = req.body || {};
+  console.log('Webhook received:', lastAction);
+  res.status(200).json({ ok: true, received: lastAction });
 });
 
 const PORT = process.env.PORT || 3000;
