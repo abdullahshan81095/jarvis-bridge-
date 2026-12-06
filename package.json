@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-brain.js && node test-identity.js"
+    "test": "node test.js && node test-brain.js && node test-identity.js && node test-routing.js && node test-autoswitch.js"
   },
   "dependencies": {
     "express": "^4.21.2",
