@@ -214,6 +214,7 @@ function create(deps) {
     const text = body.text.slice(0, MAX_TEXT);
     const who = deps.identityFor(auth, body);                       // verified role: nothing in the body can raise it
     const key = auth.via === 'session' && auth.user ? 'u:' + auth.user.id : 'ip:' + clientIp(req);
+    const role = credits.roleFor(auth, who);                          // credit role: verified account only (never the body, never a look-alike name)
     const c = classify(text, { threshold });
     const out = { ok: true, intent: c.intent, confidence: c.confidence, threshold, scores: c.scores, matched: c.matched };
     if (c.low_confidence) out.low_confidence = true;
@@ -222,7 +223,7 @@ function create(deps) {
     if (c.local) {
       const reply = directReply(text, who, c.small);
       if (reply) {
-        return sendJson(res, 200, Object.assign(out, { handled_locally: true, reply, lane: null, next: null, cost: 0, access: Object.assign({ role: who.role }, credits.status(who.role, key)) }));
+        return sendJson(res, 200, Object.assign(out, { handled_locally: true, reply, lane: null, next: null, cost: 0, access: Object.assign({ role: who.role }, await credits.status(role, key)) }));
       }
     }
 
@@ -230,13 +231,14 @@ function create(deps) {
     const next = nextStep(c, body.mode);
     const lane = c.intent === 'image' || c.intent === 'search' ? 'assistant' : engine.pickLane(next.mode, [{ role: 'user', content: text }]);
     const charge = body.charge !== false;
-    const acc = charge ? credits.spend(who.role, key, 1) : Object.assign({ ok: true }, credits.status(who.role, key));
+    const acc = charge ? await credits.spend(role, key, 1, c.intent + ':' + lane) : Object.assign({ ok: true }, await credits.status(role, key));
     const access = Object.assign({ role: who.role }, acc); delete access.ok;
-    Object.assign(out, { handled_locally: false, lane, next, cost: charge && !credits.unlimited(who.role) ? 1 : 0, charged: charge, access });
+    Object.assign(out, { handled_locally: false, lane, next, cost: charge && !credits.unlimited(role) ? 1 : 0, charged: charge, access });
     if (!acc.ok) {
       out.ok = false; out.cost = 0; out.error = { message: 'You have used all ' + acc.limit + ' credits. They come back at ' + acc.resets_at + '.' };
       return sendJson(res, 429, out);
     }
+    if (charge && !credits.unlimited(role)) next.credit_receipt = credits.issueReceipt(key);   // paid: a metered downstream call that sends this back is not charged again
     return sendJson(res, 200, out);
   };
 }

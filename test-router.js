@@ -43,21 +43,32 @@ let c = router.classify('price of bitcoin', { threshold: 0.5 }); ok(c.intent ===
 c = router.classify('price of bitcoin', { threshold: 0.9 }); ok(c.intent === 'chat' && c.low_confidence === true && c.scores.search === 0.6, 'same text under threshold 0.9 -> falls back to chat, flagged low_confidence');
 ok(router.classify('hi', { threshold: 1 }).local === false && router.classify('hi', { threshold: 0.9 }).local === true, 'direct replies also respect the threshold');
 
-console.log('E. credits (10 per 6 hours, unlimited roles)');
-credits._reset(); delete process.env.CREDITS_LIMIT; delete process.env.CREDITS_WINDOW_HOURS;
+console.log('E. credits (10 per 6 hours, unlimited roles, memory fallback)');
+(async () => {
+credits._reset(); delete process.env.CREDITS_LIMIT; delete process.env.CREDITS_WINDOW_HOURS; for (const k of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) delete process.env[k];
 const T0 = Date.UTC(2026, 11, 6, 0, 0, 0);
-ok(credits.status('user', 'k', T0).left === 10 && credits.status('user', 'k', T0).resets_at === null, 'a fresh user has 10 credits and the window has not started');
-let r10; for (let i = 0; i < 10; i++) r10 = credits.spend('user', 'k', 1, T0 + i * 1000);
-ok(r10.ok && r10.left === 0, '10 credits can be spent');
-ok(credits.spend('user', 'k', 1, T0 + 60000).ok === false && credits.spend('user', 'k', 1, T0 + 5 * 3600000).ok === false, 'the 11th is refused, also 5 hours later');
-ok(credits.spend('user', 'k', 1, T0 + 6 * 3600000).ok === true && credits.status('user', 'k', T0 + 6 * 3600000).left === 9, 'after 6 hours the allowance is back');
-ok(credits.spend('user', 'other', 1, T0).left === 9, 'each user has their own allowance');
-for (let i = 0; i < 100; i++) credits.spend('creator', 'c', 1, T0); ok(credits.spend('creator', 'c', 1, T0).ok && credits.status('superuser', 'c').unlimited && credits.status('creator', 'c').left === null, 'creator / superuser: unlimited');
+ok((await credits.status('user', 'k', T0)).left === 10 && (await credits.status('user', 'k', T0)).resets_at === null, 'a fresh user has 10 credits and the window has not started');
+let r10; for (let i = 0; i < 10; i++) r10 = await credits.spend('user', 'k', 1, 'x', T0 + i * 1000);
+ok(r10.ok && r10.left === 0 && r10.source === 'memory', '10 credits can be spent (no Supabase env: memory fallback)');
+ok((await credits.spend('user', 'k', 1, 'x', T0 + 60000)).ok === false && (await credits.spend('user', 'k', 1, 'x', T0 + 5 * 3600000)).ok === false, 'the 11th is refused, also 5 hours later');
+ok((await credits.spend('user', 'k', 1, 'x', T0 + 6 * 3600000)).ok === true && (await credits.status('user', 'k', T0 + 6 * 3600000)).left === 9, 'after 6 hours the allowance is back');
+ok((await credits.spend('user', 'other', 1, 'x', T0)).left === 9, 'each user has their own allowance');
+for (let i = 0; i < 100; i++) await credits.spend('creator', 'c', 1, 'x', T0); ok((await credits.spend('creator', 'c', 1, 'x', T0)).ok && (await credits.status('superuser', 'c')).unlimited && (await credits.status('creator', 'c')).left === null, 'creator / superuser: unlimited');
+const V = '99999999-9999-4999-8999-999999999999', sess = (u, rr) => ({ via: 'session', user: Object.assign({ id: V, email: 'z@example.com', email_confirmed_at: '2026-01-01' }, u), roleRow: rr || null });
+const idn = (role) => ({ verified: true, id: V, role });
+ok(credits.roleFor({ via: 'bridge' }, idn('creator')) === 'user' && credits.roleFor({ via: 'open' }, idn('superuser')) === 'user' && credits.roleFor(null, idn('creator')) === 'user', 'bridge token / open mode / no auth: never unlimited');
+ok(credits.roleFor(sess(), { verified: false, id: null, role: 'creator' }) === 'user', 'an unverified identity is never unlimited');
+ok(credits.roleFor(sess(), idn('creator')) === 'creator' && credits.roleFor(sess({}, { role: 'superuser' }), idn('superuser')) === 'superuser', 'verified creator / superuser (role row): unlimited');
+ok(credits.roleFor(sess(), idn('superuser')) === 'user', 'a look-alike name ("Tanjina") without a role row is metered as a normal user');
+process.env.SUPERUSER_EMAILS = 'z@example.com'; ok(credits.roleFor(sess(), idn('superuser')) === 'superuser' && credits.roleFor(sess({ email_confirmed_at: null }), idn('superuser')) === 'user', 'SUPERUSER_EMAILS counts only for a confirmed email'); delete process.env.SUPERUSER_EMAILS;
+const rc = credits.issueReceipt('u:' + V); let before = await credits.status('user', 'u:' + V);
+ok((await credits.spendDownstream('user', 'u:' + V, 1, 'dl', rc)).covered_by_route === true && (await credits.status('user', 'u:' + V)).left === before.left && (await credits.spendDownstream('user', 'u:' + V, 1, 'dl', rc)).left === before.left, 'a /route receipt makes the downstream call free (no double charge)');
+ok((await credits.spendDownstream('user', 'u:' + V, 1, 'dl', 'bogus')).left === before.left - 1 && (await credits.spendDownstream('user', 'u:' + V + 'x', 1, 'dl', rc)).left === 9, 'a wrong or foreign receipt does not waive the charge');
 
 console.log('F. over HTTP (fake Supabase + provider)');
 const UID = { sam: '11111111-1111-4111-8111-111111111111', cre: '22222222-2222-4222-8222-222222222222', tan: '44444444-4444-4444-8444-444444444444', bob: '66666666-6666-4666-8666-666666666666' };
 const profiles = { [UID.sam]: 'Sam', [UID.cre]: '', [UID.tan]: 'Tanjina Aktar Maisha', [UID.bob]: 'Bob' };
-let providerCalls = 0;
+let providerCalls = 0, rpcCalls = 0, rpcDown = false; const dbRows = new Map(), dbLog = [];   // fake public.jarvis_user_credits + jarvis_credit_log
 const fake = http.createServer((req, res) => {
   let b = ''; req.on('data', (x) => b += x); req.on('end', () => {
     const send = (st, o) => { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
@@ -68,7 +79,17 @@ const fake = http.createServer((req, res) => {
       return m ? send(200, Object.assign({ email_confirmed_at: '2026-01-01', user_metadata: {} }, m)) : send(401, {});
     }
     if (req.url.startsWith('/rest/v1/profiles')) { const id = /id=eq\.([^&]+)/.exec(req.url)[1]; return send(200, profiles[id] !== undefined ? [{ display_name: profiles[id] }] : []); }
-    if (req.url.startsWith('/rest/v1/user_roles')) return send(200, []);
+    if (req.url.startsWith('/rest/v1/user_roles')) return send(200, req.url.includes(UID.tan) ? [{ role: 'superuser' }] : []);
+    if (req.url === '/rest/v1/rpc/jarvis_spend_credits') {             // same rules as supabase/credits.sql
+      rpcCalls++; if (rpcDown) return send(500, { message: 'boom' });
+      if (req.headers.authorization !== 'Bearer svc') return send(401, {});
+      const a = JSON.parse(b), now = Date.now(); let r = dbRows.get(a.p_user) || { used: 0, start: null };
+      if (r.start === null || now >= r.start + a.p_window_seconds * 1000) r = { used: 0, start: null };
+      if (a.p_n === 0) return send(200, [{ ok: true, credits_used: r.used, window_started_at: r.start === null ? null : new Date(r.start).toISOString() }]);
+      if (r.used + a.p_n > a.p_limit) { dbRows.set(a.p_user, r); return send(200, [{ ok: false, credits_used: r.used, window_started_at: r.start === null ? null : new Date(r.start).toISOString() }]); }
+      r.used += a.p_n; if (r.start === null) r.start = now; dbRows.set(a.p_user, r); dbLog.push({ user: a.p_user, amount: a.p_n, reason: a.p_reason });
+      return send(200, [{ ok: true, credits_used: r.used, window_started_at: new Date(r.start).toISOString() }]);
+    }
     if (req.url === '/or/chat') { providerCalls++; return send(200, { id: 'x', model: 'm', choices: [{ message: { role: 'assistant', content: 'hi' }, finish_reason: 'stop' }] }); }
     send(404, {});
   });
@@ -130,6 +151,36 @@ fake.listen(0, async () => {
     const routes = []; const stub = { options: (p) => routes.push('OPTIONS ' + p), get: (p) => routes.push('GET ' + p), post: (p) => routes.push('POST ' + p) };
     addon.register(stub);
     ok(routes.includes('POST /route') && routes.includes('OPTIONS /route') && routes.includes('POST /api/chat') && routes.includes('POST /api/image') && routes.includes('POST /tts') && routes.includes('POST /search') && routes.includes('GET /api/me'), 'POST /route registered next to every existing route');
+    console.log('G. credits persist in Supabase');
+    credits._reset(); dbRows.clear(); dbLog.length = 0; rpcCalls = 0;
+    x = await route('sam-jwt', { text: 'tell me a joke' }); ok(x.j.access.source === 'supabase' && x.j.access.left === 9 && dbRows.get(UID.sam).used === 1 && dbRows.get(UID.sam).start > 0, 'spend is written to the table (credits_used + window_started_at)');
+    ok(dbLog.length === 1 && dbLog[0].amount === 1 && /^chat:/.test(dbLog[0].reason) && !JSON.stringify(dbLog).includes('joke'), 'the log holds only a lane label, never message text');
+    credits._reset();    // = the server restarted / Render slept: memory is gone
+    x = await route('sam-jwt', { text: 'hi' }); ok(x.j.handled_locally && x.j.access.left === 9 && /^20\d\d-/.test(x.j.access.resets_at), 'after a restart the balance and window are still there');
+    x = await route('sam-jwt', { text: 'tell me a joke' }); ok(x.j.access.left === 8, 'and spending continues from the stored balance');
+    const started = dbRows.get(UID.sam).start; dbRows.get(UID.sam).start = Date.now() - 6 * 3600000 - 1000;
+    x = await route('sam-jwt', { text: 'hi' }); ok(x.j.access.left === 10 && x.j.access.resets_at === null, 'a window older than 6 hours is over: full allowance, nothing running');
+    dbRows.set(UID.sam, { used: 0, start: null }); rpcCalls = 0;
+    const burst = await Promise.all(Array.from({ length: 14 }, () => route('sam-jwt', { text: 'tell me a joke' })));
+    ok(burst.filter((q) => q.status === 200).length === 10 && burst.filter((q) => q.status === 429).length === 4 && dbRows.get(UID.sam).used === 10, '14 simultaneous requests: exactly 10 succeed (no double spend)');
+    rpcCalls = 0; await route('sam-jwt', { text: 'assalamu alaikum' }); const f0 = rpcCalls; await route('cre-jwt', { text: 'tell me a joke' }); await route('tan-jwt', { text: 'tell me a joke' });
+    ok(f0 <= 1 && rpcCalls === f0 && !dbRows.has(UID.cre) && !dbRows.has(UID.tan), 'Creator / Super-User are never written to the table; a greeting writes nothing');
+    ok(dbLog.length === 12 && dbLog.every((e) => e.user === UID.sam), 'the log has one row per credit actually spent (2 + the burst of 10); greetings, previews and unlimited roles add none');
+    x = await route('bob-jwt', { text: 'tell me a joke' }); const rcpt = x.j.next.credit_receipt; ok(typeof rcpt === 'string' && rcpt.length >= 16 && dbRows.get(UID.bob).used === 1, '/route hands out a receipt for the credit it charged');
+    x = await route('bob-jwt', { text: 'tell me a joke', charge: false }); ok(!x.j.next.credit_receipt && dbRows.get(UID.bob).used === 1, 'a preview charges nothing and issues no receipt');
+    x = await route('cre-jwt', { text: 'tell me a joke' }); ok(!x.j.next.credit_receipt, 'no receipt needed for unlimited roles');
+    ok((await credits.spendDownstream('user', 'u:' + UID.bob, 1, 'x', rcpt)).covered_by_route && dbRows.get(UID.bob).used === 1, 'a downstream call with that receipt is not charged again');
+
+    console.log('H. fallbacks');
+    credits._reset(); rpcDown = true; dbRows.set(UID.sam, { used: 0, start: null });
+    x = await route('sam-jwt', { text: 'tell me a joke' }); ok(x.status === 200 && x.j.access.source === 'memory' && x.j.access.left === 9, 'Supabase failing: the request still works on memory');
+    rpcCalls = 0; x = await route('sam-jwt', { text: 'tell me a joke' }); ok(x.j.access.left === 8 && rpcCalls === 0, 'and it does not hammer a failing Supabase');
+    rpcDown = false; credits._reset(); x = await route('sam-jwt', { text: 'hi' }); ok(x.j.access.source === 'supabase', 'once Supabase is back it is used again');
+    const keepU = process.env.SUPABASE_URL, keepK = process.env.SUPABASE_SERVICE_ROLE_KEY; credits._reset(); rpcCalls = 0;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY; const c2 = await credits.spend('user', 'u:' + UID.sam, 1, 'x'); ok(c2.ok && c2.source === 'memory' && rpcCalls === 0 && /memory/.test(credits.health().storage), 'Supabase env missing: in-memory tracking, no network call');
+    process.env.SUPABASE_SERVICE_ROLE_KEY = keepK; process.env.SUPABASE_URL = keepU;
+    ok((await credits.spend('user', 'ip:1.2.3.4', 1, 'x')).source === 'memory', 'visitors without a Supabase account (bridge / open mode) stay in memory');
     console.log('\nrouter tests passed: ' + pass); srv.close(); fake.close(); process.exit(0);
   });
 });
+})();
