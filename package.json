@@ -1,11 +1,11 @@
 {
   "name": "jarvis-render-bridge",
-  "version": "1.4.0",
+  "version": "1.5.1",
   "private": true,
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node test.js && node test-brain.js && node test-identity.js && node test-routing.js && node test-autoswitch.js"
+    "test": "node test.js && node test-brain.js && node test-identity.js && node test-engine.js && node test-router.js"
   },
   "dependencies": {
     "express": "^4.21.2",
