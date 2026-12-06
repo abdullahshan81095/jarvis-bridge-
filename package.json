@@ -1,6 +1,6 @@
 {
   "name": "jarvis-render-bridge",
-  "version": "1.5.2",
+  "version": "1.5.3",
   "private": true,
   "main": "server.js",
   "scripts": {

@@ -220,7 +220,7 @@ function create(deps) {
     if (c.low_confidence) out.low_confidence = true;
 
     // 1. small talk: answered here, 0 credits
-    if (c.local) {
+    if (c.local && body.local !== false) {                          // local:false = the app has an attachment / image request: never answer it as small talk
       const reply = directReply(text, who, c.small);
       if (reply) {
         return sendJson(res, 200, Object.assign(out, { handled_locally: true, reply, lane: null, next: null, cost: 0, access: Object.assign({ role: who.role }, await credits.status(role, key)) }));

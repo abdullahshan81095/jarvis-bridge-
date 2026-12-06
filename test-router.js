@@ -171,6 +171,9 @@ fake.listen(0, async () => {
     x = await route('cre-jwt', { text: 'tell me a joke' }); ok(!x.j.next.credit_receipt, 'no receipt needed for unlimited roles');
     ok((await credits.spendDownstream('user', 'u:' + UID.bob, 1, 'x', rcpt)).covered_by_route && dbRows.get(UID.bob).used === 1, 'a downstream call with that receipt is not charged again');
 
+    x = await route('bob-jwt', { text: 'hi', local: false, charge: false }); ok(x.j.handled_locally === false && x.j.next.endpoint === '/api/chat' && x.j.cost === 0, 'local:false never answers locally (attachments / image asks are model work, so they are charged, not free)');
+    x = await route('bob-jwt', { text: 'hi', local: false }); ok(x.j.handled_locally === false && x.j.cost === 1, 'local:false + charge: 1 credit like any model-bound request');
+
     console.log('H. fallbacks');
     credits._reset(); rpcDown = true; dbRows.set(UID.sam, { used: 0, start: null });
     x = await route('sam-jwt', { text: 'tell me a joke' }); ok(x.status === 200 && x.j.access.source === 'memory' && x.j.access.left === 9, 'Supabase failing: the request still works on memory');
