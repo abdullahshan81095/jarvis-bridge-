@@ -82,11 +82,11 @@ display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0) + 10p
 #tabs{display:flex;gap:4px;overflow-x:auto;margin-bottom:8px}
 #tabs .btn{font-family:var(--mono);font-size:13px;white-space:nowrap}
 #code{flex:1;overflow:auto;background:#05060a;border:1px solid var(--line);border-radius:10px;padding:12px;font-family:var(--mono);font-size:13px;line-height:1.5;color:#ffd7de;white-space:pre;tab-size:2}
-#modal,#help,#adm,#gen{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:14px}
-#modal.open,#help.open,#adm.open,#gen.open{display:flex}#gen{z-index:7}#adm{z-index:8}
+#modal,#help,#adm{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:14px}
+#modal.open,#help.open,#adm.open{display:flex}#adm{z-index:8}
 #login{position:fixed;inset:0;z-index:30;background:rgba(4,4,8,.92);display:none;align-items:center;justify-content:center;padding:14px}#login.open{display:flex}
 #lbox{width:min(440px,100%);max-height:92vh;overflow-y:auto;padding:16px;background:rgba(10,6,10,.97)}#lbox .conn{margin:8px 0}#lbox .conn .row{gap:8px;flex-wrap:wrap;margin-top:8px}#lgAcct .row{gap:8px;flex-wrap:wrap}
-#mbox,#hbox,#abox,#gbox{width:min(640px,100%);max-height:92vh;overflow-y:auto;padding:16px;background:rgba(10,6,10,.97)}
+#mbox,#hbox,#abox{width:min(640px,100%);max-height:92vh;overflow-y:auto;padding:16px;background:rgba(10,6,10,.97)}
 .mini{font-size:13px!important;padding:3px 9px!important}
 .conn{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}
 .conn h3{color:var(--red2);font-size:19px;margin-bottom:6px}
@@ -95,12 +95,6 @@ display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0) + 10p
 .conn input:focus{border-color:var(--red2)}
 .conn textarea{width:100%;background:#0b0b12;border:1px solid var(--line);border-radius:8px;padding:8px 10px;outline:none;resize:vertical;font-size:15px;line-height:1.4}.conn textarea:focus{border-color:var(--red2)}
 #adm summary{cursor:pointer;color:var(--red2);font-weight:600}
-.bk{display:inline-block;box-sizing:content-box;width:11px;height:11px;padding:8px;background:#7a7a86;background-clip:content-box;border-radius:50%;cursor:pointer;flex:none;pointer-events:auto}
-.bk.ok{background:#35e08a;background-clip:content-box;filter:drop-shadow(0 0 5px #35e08a)}.bk.warn{background:#ffb347;background-clip:content-box}.bk.bad{background:var(--red);background-clip:content-box}.bk.wait{animation:bkp 1s infinite alternate}
-@keyframes bkp{from{opacity:.35}to{opacity:1}}
-.bkl{display:flex;gap:8px;align-items:center}.bkl .bk{padding:0;cursor:default;margin-top:2px}.bkl span{flex:1;min-width:0}
-.gf{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.gf a,.msg a.gl{color:var(--red2);font-weight:600;word-break:break-all}.gf a{flex:1;min-width:0}.gf small{color:var(--dim);font-size:12px;white-space:nowrap}
-.gf button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--dim);cursor:pointer;padding:2px 8px}
 .note{font-size:13px;color:var(--dim);border-left:3px solid var(--red);padding:4px 10px;margin:8px 0}
 .ok{color:#6dffb0}.bad{color:var(--red2)}
 #menu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 54px);right:12px;z-index:7;min-width:230px;padding:6px;display:none;flex-direction:column;background:rgba(10,6,10,.96)}
@@ -147,7 +141,6 @@ background:linear-gradient(135deg,#ff2a4d,#c4102f);border:1px solid var(--red2);
 <div id="app">
   <header>
     <h1>JARVIS</h1><div id="status">standing by</div>
-    <span id="bkDot" class="bk wait" role="button" tabindex="0" aria-label="Backend status" title="Backend: checking"></span>
     <button class="btn" id="bMenu" aria-label="Menu" aria-haspopup="true">&#8942;</button>
   </header>
   <div id="modes"><span id="modeBtns" style="display:contents"><button class="btn on" data-m="auto">Assistant</button><button class="btn" data-m="coder">Coder</button><button class="btn" data-m="editor">Editor</button><button class="btn" data-m="teacher">Teacher</button></span><span class="sep"></span><button class="btn" id="bWake" title="Respond to Hey Jarvis">Wake word</button><button class="btn on" id="bVoice" title="Speak replies aloud">Voice replies</button><button class="btn" id="bStop" style="display:none;border-color:var(--red2)">Stop</button></div>
@@ -178,7 +171,7 @@ background:linear-gradient(135deg,#ff2a4d,#c4102f);border:1px solid var(--red2);
   <div id="lgAcct" style="display:none"><div class="note" id="lgWho"></div><div class="row"><button class="btn mini" id="lgOut">Sign out</button><button class="btn mini" id="lgDel">Delete my chat history</button></div></div>
 </div></div>
 
-<nav id="menu" class="glass" role="menu"><button id="mAcct" role="menuitem">Account &amp; switch user</button><button id="mSet" role="menuitem">Settings &amp; connectors</button><button id="mStudio" role="menuitem">Code &amp; file studio</button><button id="mFiles" role="menuitem">Create a file (PDF, HTML, TXT)</button><button id="mClear" role="menuitem">Clear chat</button><button id="mExMd" role="menuitem">Export chat (.md)</button><button id="mExJs" role="menuitem">Export session (.json)</button><button id="mHelp" role="menuitem">Help &amp; permissions</button></nav>
+<nav id="menu" class="glass" role="menu"><button id="mAcct" role="menuitem">Account &amp; switch user</button><button id="mSet" role="menuitem">Settings &amp; connectors</button><button id="mStudio" role="menuitem">Code &amp; file studio</button><button id="mClear" role="menuitem">Clear chat</button><button id="mExMd" role="menuitem">Export chat (.md)</button><button id="mExJs" role="menuitem">Export session (.json)</button><button id="mHelp" role="menuitem">Help &amp; permissions</button></nav>
 
 <aside id="studio" class="glass" aria-label="Code and file studio">
   <div class="row"><b style="flex:1;font-size:20px;letter-spacing:.1em;color:var(--red2)">Code &amp; file studio</b><button class="btn" id="sClose">Close</button></div>
@@ -208,20 +201,6 @@ background:linear-gradient(135deg,#ff2a4d,#c4102f);border:1px solid var(--red2);
 }'></textarea><div id="appsErr" class="note" style="border:0"></div>
     <div class="row"><select id="appSel" style="flex:1;min-width:0;background:#0b0b12;border:1px solid var(--line);border-radius:8px;padding:8px"></select><input id="appIn" placeholder="payload (optional)" style="flex:1;min-width:0;background:#0b0b12;border:1px solid var(--line);border-radius:8px;padding:8px"><button class="btn mini" id="appTest">Test trigger</button></div><div id="appOut" style="font-size:14px"></div></div>
   <div class="row" style="position:sticky;bottom:-16px;background:rgba(10,6,10,.97);padding:10px 0"><button class="btn on" id="mSave">Save settings</button><span id="mmsg" class="note" style="border:0"></span></div>
-</div></div>
-
-<div id="gen" aria-hidden="true"><div id="gbox" class="glass">
-  <div class="row"><b style="flex:1;font-size:22px;color:var(--red2)">Create a file</b><button class="btn" id="gClose">Close</button></div>
-  <div class="conn"><h3>New file</h3><div class="note">Your backend writes a real file and gives you a download link. Tip: every long JARVIS reply also has Save as PDF / HTML / TXT buttons.</div>
-    <label for="gTitle">Title</label><input id="gTitle" maxlength="200" autocomplete="off" placeholder="e.g. Weekly plan">
-    <label for="gText">Content</label><textarea id="gText" rows="8" placeholder="Text or Markdown (# headings, - bullets, **bold**). For JSON, paste valid JSON."></textarea>
-    <label for="gFmt">Format</label><select id="gFmt"><option value="pdf">PDF (.pdf)</option><option value="html">HTML (.html)</option><option value="txt">Text (.txt)</option><option value="md">Markdown (.md)</option><option value="json">JSON (.json)</option></select>
-    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn on" id="gGo">Create file</button><button class="btn mini" id="gLast">Use last reply</button><span id="gMsg" class="note" style="border:0;flex:1;margin:0"></span></div>
-    <div id="gOut" style="margin-top:8px"></div></div>
-  <div class="conn"><h3>Recent files</h3><div class="note">Files created from this device. Tap a link to download.</div><div id="gList"></div><div class="row" style="margin-top:8px"><button class="btn mini" id="gClear">Clear list</button></div></div>
-  <details class="conn" id="gCreator" style="display:none"><summary style="cursor:pointer;color:var(--red2);font-weight:600">Files on the server (creator)</summary><div class="note">Lists every file stored on the backend (GET /api/files). Needs your Admin PIN, which is kept in memory only.</div>
-    <label for="gPin">Admin PIN</label><input id="gPin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
-    <div class="row" style="margin-top:8px;gap:8px"><button class="btn mini" id="gLoad">Load list</button><span id="gSrvMsg" class="note" style="border:0;flex:1;margin:0"></span></div><div id="gSrvList"></div></details>
 </div></div>
 
 <div id="adm" aria-hidden="true"><div id="abox" class="glass">
@@ -263,7 +242,6 @@ background:linear-gradient(135deg,#ff2a4d,#c4102f);border:1px solid var(--red2);
   <li><b>Search:</b> say &ldquo;search for &hellip;&rdquo; / &ldquo;look up &hellip;&rdquo; or type <code>/search</code>. Providers: Wikipedia (no key), Gemini with Google Search, or your own endpoint.</li>
   <li><b>Phone actions:</b> &ldquo;remind me to call Sam in 20 minutes&rdquo;, &ldquo;set an alarm for 6:30&rdquo;, &ldquo;call Mom&rdquo;, &ldquo;text 017&hellip; I am late&rdquo;, &ldquo;play lofi on YouTube&rdquo;, &ldquo;run &lt;connector&gt;&rdquo;. Calls, messages, links and webhooks proposed by the AI always ask you to confirm (say &ldquo;yes&rdquo; or &ldquo;cancel&rdquo;).</li></ul>
   <h3>Reply language</h3><ul><li>Reply language style: Auto-Match, Banglish (Bangla in English letters), Bangla script, or English. The &#127760; chip above the input switches it quickly.</li><li>Set the voice language to Bangla (bn-BD or bn-IN) for Bangla speech input and voice. If your device has no Bangla voice, replies stay as text and Banglish is read with an English voice.</li></ul>
-  <h3>Backend &amp; files</h3><ul><li>Settings &rarr; JARVIS backend: set the base URL of your server.js (default <code>http://127.0.0.1:8787</code>, or your Render https URL). The dot in the top bar is the live <code>/health</code> check: green online, amber needs attention, red unreachable. Tap it to re-check.</li><li>Long replies show <b>Save as PDF / HTML / TXT</b>. Menu &rarr; Create a file lets you write your own. Links open the download from your backend.</li></ul>
   <h3>Privacy</h3><p>Voice/search keys and code-studio files stay in this device's localStorage. Chats, notes, reminders and preferences are saved to your own JARVIS account in Supabase, and only you can read them. Prompts go to the JARVIS backend, which holds the AI key and the creator's instructions so they never reach this device.</p>
 </div></div>
 
@@ -351,7 +329,6 @@ function addMsg(cls,text){const d=document.createElement('div');d.className='msg
   if(fl.length){const w=document.createElement('div');w.className='chips';
     fl.forEach(f=>{const i=pushFile(f);w.append(chip('📄 '+f.name,()=>openStudio(i)),chip('Copy',e=>copyText(f.code,e.target)),chip('Download',()=>dl(f)),...(/\.html?$/i.test(f.name)?[chip('Preview',()=>{openStudio(i);setPreview(true)})]:[]))});
     d.appendChild(w);renderStudio();if(S.mode==='coder'||S.mode==='editor')openStudio(S.files.length-1)}
-  if(cls==='j'&&text.trim().length>=60)d.appendChild(saveBar(text));
   const L=$('#log');L.appendChild(d);L.scrollTop=L.scrollHeight;return d}
 function chip(t,fn){const c=document.createElement('span');c.className='chip';c.textContent=t;c.onclick=fn;return c}
 async function copyText(t,el){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy')}catch(x){}a.remove()}
@@ -419,46 +396,24 @@ const JarvisRegistry={connectors:{},intents:[],
 window.JarvisRegistry=JarvisRegistry;
 const timeout=(ms)=>{const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal};
 
-/* ================= BACKEND (your server.js: local or Render) ================= */
+/* ================= RENDER BACKEND BRIDGE ================= */
 const BRIDGE_DEFAULT='https://jarvis-bridge-t8q9.onrender.com';
-/* Accepts "192.168.1.5:8787", "my-app.onrender.com", or a pasted /api/chat or /health URL; returns a clean base URL. */
-function normBase(u){u=String(u||'').trim();if(!u)return BRIDGE_DEFAULT;
-  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(u))u=(/^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/i.test(u)?'http://':'https://')+u;
-  return u.replace(/\/+$/,'').replace(/\/(health|api\/chat|chat)$/i,'')}
-function BRc(c){c=c||{};const base=normBase(c.url),p=(v,d)=>{v=((v||d)+'').trim();return v.charAt(0)==='/'?v:'/'+v};
+function BRc(c){c=c||{};const base=((c.url||BRIDGE_DEFAULT)+'').trim().replace(/\/+$/,''),p=(v,d)=>{v=((v||d)+'').trim();return v.charAt(0)==='/'?v:'/'+v};
   return {base,token:(c.token||'').trim(),chat:base+'/api/chat',tts:base+p(c.tts,'/tts'),search:base+p(c.search,'/search')}}
 function BR(){return BRc(JarvisRegistry.cfg('bridge'))}
 function bridgeHeaders(b){const h={'Content-Type':'application/json'};if(b.token)h.Authorization='Bearer '+b.token;return h}
-/* ---- live /health indicator: the dot in the top bar and the line under the URL field in Settings ---- */
-const BK={state:'wait',text:'Checking…',seq:0,retried:0,info:null};
-function bkSet(state,text){BK.state=state;BK.text=text;const d=document.getElementById('bkDot');if(d){d.className='bk '+state;d.title='Backend: '+text}
-  const l=document.getElementById('bkLine');if(l){l.firstChild.className='bk '+state;l.lastChild.textContent=text}}
-async function bkCheck(){const b=BR(),my=++BK.seq,t0=Date.now();bkSet('wait','Checking '+b.base+' …');let r;
-  try{r=await fetch(b.base+'/health',{headers:bridgeHeaders(b),signal:timeout(25000),cache:'no-store'})}
-  catch(e){if(my!==BK.seq)return BK;
-    if(e.name==='AbortError'){bkSet('warn','No answer from '+b.base+' yet. A sleeping Render server needs up to a minute. Tap the dot to retry.');if(!BK.retried){BK.retried=1;setTimeout(bkCheck,8000)}}
-    else bkSet('bad','Cannot reach '+b.base+'. Is server.js running and is the URL right?'+(/^http:/i.test(b.base)&&!/^http:\/\/(127\.0\.0\.1|localhost)/i.test(b.base)&&location.protocol==='https:'?' (An https page cannot call http:// servers; use an https URL.)':'')+(/^http:/i.test(b.base)&&JarvisAndroid.native?' (In the APK, http:// also needs cleartext traffic enabled; https Render URLs work as is.)':''));
-    return BK}
-  if(my!==BK.seq)return BK;BK.retried=0;let j=null;try{j=await r.json()}catch(e){}
-  const ms=Date.now()-t0;BK.info=j;
-  if(!r.ok)bkSet('bad','The server answered HTTP '+r.status+' at '+b.base+'/health.');
-  else if(j&&j.status==='ok'&&j.openrouterKeyConfigured===false)bkSet('warn','Online ('+ms+' ms), but the server has no OPENROUTER_API_KEY, so chat will fail.');
-  else if(j&&j.status==='ok')bkSet('ok','Online · '+(j.model||'model')+' · '+ms+' ms');
-  else bkSet('ok','Online ('+ms+' ms)');
-  return BK}
-function bkMount(card,input){const l=document.createElement('div');l.id='bkLine';l.className='note bkl';l.innerHTML='<i class="bk"></i><span></span>';card.appendChild(l);bkSet(BK.state,BK.text);
-  let t=0;input.addEventListener('input',()=>{clearTimeout(t);t=setTimeout(()=>{saveConnectors(true);bkCheck()},700)});
-  input.addEventListener('change',()=>{clearTimeout(t);input.value=normBase(input.value);saveConnectors(true);bkCheck()});bkCheck()}
 let BR_WARM=0;
-/* Render free instances sleep: check once at start-up so the first answer is not slow (and the dot shows the truth). */
-function bridgeWake(){if(BR_WARM||navigator.onLine===false)return;BR_WARM=1;bkCheck()}
-JarvisRegistry.registerConnector({id:'bridge',name:'JARVIS backend (server.js)',
-  description:'One backend for chat, files, cloud voice and search. The AI key, model and instructions stay on the server, not on this phone. Use http://127.0.0.1:8787 for a server on this device, or your https Render URL. A free Render server sleeps after idle time, so the first request can take up to a minute.',
-  fields:[{key:'url',label:'Backend base URL (saved on this device)',def:BRIDGE_DEFAULT,placeholder:BRIDGE_DEFAULT},
-   {key:'token',label:'Backend token (only if your server sets BRIDGE_TOKEN)',type:'password'},
+/* Render free instances sleep: ping once at start-up so the first answer is not slow. */
+function bridgeWake(){if(BR_WARM||navigator.onLine===false)return;BR_WARM=1;try{fetch(BR().base+'/health',{signal:timeout(60000),cache:'no-store'}).catch(()=>{BR_WARM=0})}catch(e){BR_WARM=0}}
+JarvisRegistry.registerConnector({id:'bridge',name:'JARVIS backend (Render bridge)',
+  description:'One backend for chat, cloud voice and search. The AI brain (key, model, instructions) and your voice key stay on the server, not on this phone. Leave everything blank to use the built-in defaults. A free Render server sleeps after idle time, so the first request can take up to a minute.',
+  fields:[{key:'url',label:'Backend URL',def:BRIDGE_DEFAULT,placeholder:BRIDGE_DEFAULT},
+   {key:'token',label:'Backend token (only if your server requires one)',type:'password'},
    {key:'tts',label:'Voice path (POST {text, voice_id, model_id} returns audio)',def:'/tts',placeholder:'/tts'},
    {key:'search',label:'Search path (POST {query} returns {answer, sources})',def:'/search',placeholder:'/search'}],
-  async test(c){const s=await bkCheck();if(s.state==='bad')throw new Error(s.text);return s.text}});
+  async test(c){const b=BRc(c),t0=Date.now();let r;
+    try{r=await fetch(b.base+'/health',{headers:bridgeHeaders(b),signal:timeout(65000),cache:'no-store'})}catch(e){throw new Error('Cannot reach '+b.base+' ('+(e.name==='AbortError'?'timed out, the server may still be waking up; try again':'network or CORS error')+').')}
+    return 'Backend answered HTTP '+r.status+' in '+Math.round((Date.now()-t0)/100)/10+' s. '+(r.status===404?'(No /health route, that is fine.) ':'')+'Now test Voice output and Search.'}});
 /* The AI brain (key, endpoint, model, instructions) lives on the backend. Remove anything an older build kept on this device. */
 (function purgeLocalBrain(){try{const all=store.get('jarvis.cfg',{});let ch=false;if(all.llm){delete all.llm;ch=true}
   if(all.bridge){['chat','model'].forEach(k=>{if(k in all.bridge){delete all.bridge[k];ch=true}})}if(ch)store.set('jarvis.cfg',all)}catch(e){}})();
@@ -516,7 +471,7 @@ function renderConnectors(){const L=$('#mlist');L.innerHTML='';const all=store.g
     (c.fields||[]).forEach(f=>{const l=document.createElement('label');l.textContent=f.label;d.appendChild(l);let el;
       if(f.type==='select'){el=document.createElement('select');f.options.forEach(o=>{const op=document.createElement('option');op.textContent=o;el.appendChild(op)})}
       else{el=document.createElement('input');el.type=f.type||'text';if(f.type==='password')el.dataset.pw='1';el.placeholder=f.placeholder||'';el.autocomplete='off'}
-      el.dataset.c=c.id;el.dataset.k=f.key;el.value=(all[c.id]||{})[f.key]||f.def||(f.type==='select'?f.options[0]:'');d.appendChild(el);if(c.id==='bridge'&&f.key==='url')bkMount(d,el)});
+      el.dataset.c=c.id;el.dataset.k=f.key;el.value=(all[c.id]||{})[f.key]||f.def||(f.type==='select'?f.options[0]:'');d.appendChild(el)});
     const row=document.createElement('div');row.className='row';row.style.marginTop='10px';const tb=document.createElement('button');tb.className='btn';tb.textContent='Test';
     const st=document.createElement('span');st.style.fontSize='14px';
     tb.onclick=async()=>{saveConnectors(true);st.className='';st.textContent='Testing…';try{st.textContent=await c.test(JarvisRegistry.cfg(c.id));st.className='ok'}catch(e){st.textContent=errText(e);st.className='bad'}};
@@ -647,7 +602,7 @@ JarvisRegistry.intents.push({id:'profile',re:/^\s*(?:my name is|call me|you can 
   const a=sbAccts();if(a[UID]){a[UID].name=j.me.display_name;sbSetAccts(a)}ME=null;return 'Nice to meet you, '+j.me.display_name+'. I will remember that.'}});
 async function llm(msgs,sys){const c=llmCfg();
   const max=parseInt(c.max)||8192;let out='',m=msgs;
-  for(let i=0;i<6;i++){let r;try{r=await llmOnce(c,m,sys,max)}catch(e){if(c._bridge&&(e.name==='AbortError'||e instanceof TypeError))throw new Error('cannot reach the JARVIS backend at '+BR().base+'. Check Settings → Backend base URL (green dot = online). A free Render server can need up to a minute to wake.');throw e}out+=r.text;if(!r.cut)break;
+  for(let i=0;i<6;i++){let r;try{r=await llmOnce(c,m,sys,max)}catch(e){if(c._bridge&&(e.name==='AbortError'||e instanceof TypeError))throw new Error('the JARVIS backend did not answer. A free Render server sleeps when idle and can need up to a minute to wake, so try again shortly.');throw e}out+=r.text;if(!r.cut)break;
     m=[...msgs,{role:'assistant',content:out},{role:'user',content:'Continue exactly where you stopped. Do not repeat anything and add no preamble.'}]}
   return out}
 async function llmOnce(c,msgs,sys,max){let r,j;
@@ -657,9 +612,9 @@ async function llmOnce(c,msgs,sys,max){let r,j;
     if(j.error)throw new Error(j.error.message);const cd=j.candidates&&j.candidates[0];if(!cd||!cd.content)throw new Error('No answer returned (possibly blocked by safety filters).');
     return {text:cd.content.parts.map(p=>p.text||'').join(''),cut:cd.finishReason==='MAX_TOKENS'}}
   const h={'Content-Type':'application/json'};const tk=await chatAuth();if(tk)h.Authorization='Bearer '+tk;
-  r=await fetch(c.url,{method:'POST',headers:h,signal:timeout(120000),body:JSON.stringify({max_tokens:max,mode:S.routeMode||S.mode,credit_receipt:S.receipt||undefined,user:meHint(),message:((msgs.slice().reverse().find(x=>x.role==='user')||{}).content)||'',messages:[{role:'system',content:sys},...msgs.map(x=>x.images&&x.images.length?{role:x.role,content:[{type:'text',text:x.content},...x.images.map(i=>({type:'image_url',image_url:{url:'data:'+i.mime+';base64,'+i.data}}))]}:{role:x.role,content:x.content})]})});
+  r=await fetch(c.url,{method:'POST',headers:h,signal:timeout(120000),body:JSON.stringify({max_tokens:max,mode:S.routeMode||S.mode,credit_receipt:S.receipt||undefined,user:meHint(),messages:[{role:'system',content:sys},...msgs.map(x=>x.images&&x.images.length?{role:x.role,content:[{type:'text',text:x.content},...x.images.map(i=>({type:'image_url',image_url:{url:'data:'+i.mime+';base64,'+i.data}}))]}:{role:x.role,content:x.content})]})});
   try{j=await r.json()}catch(e){throw new Error('Bad response from the JARVIS backend ('+r.status+')')}
-  if(j.error)throw new Error(j.error.message||JSON.stringify(j.error));const ch=j.choices&&j.choices[0];if(!ch){if(typeof j.reply==='string'&&j.reply)return {text:j.reply,cut:false};throw new Error('Empty response from the JARVIS backend.')}
+  if(j.error)throw new Error(j.error.message||JSON.stringify(j.error));const ch=j.choices&&j.choices[0];if(!ch)throw new Error('Empty response from AI endpoint.');
   return {text:ch.message.content||'',cut:ch.finish_reason==='length'}}
 /* ---------- search & lookup ---------- */
 const jget=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
@@ -1087,52 +1042,6 @@ function parseWhen(t){t=t.toLowerCase();let m;const now=new Date();
     const d=new Date(now.getFullYear(),now.getMonth(),now.getDate(),h,mm,0);if(day==='tomorrow')d.setDate(d.getDate()+1);else if(d<=now)d.setDate(d.getDate()+1);return {at:d.getTime(),rest:t.replace(m[0],'')}}
   return null}
 function clearPending(){if(S.pending&&Date.now()-S.pending.t>90000)S.pending=null}
-
-/* ================= FILE GENERATION (your server.js: /api/generate-pdf|html|file, /api/files) ================= */
-const GEN_ROUTE={pdf:'/api/generate-pdf',html:'/api/generate-html',txt:'/api/generate-file',md:'/api/generate-file',json:'/api/generate-file'},GEN_LABEL={pdf:'PDF',html:'HTML',txt:'TXT',md:'Markdown',json:'JSON'};
-const fSize=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
-function genTitle(t){const l=String(t).split('\n').map(x=>x.replace(/^[\s#>*\-•\d.)]+/,'').replace(/[*`_]/g,'').trim()).find(x=>x.length>2);return (l||'JARVIS reply').slice(0,80)}
-function genClean(fmt,t){return fmt==='pdf'?t.replace(/^```[^\n]*$/gm,'').replace(/\n{3,}/g,'\n\n'):t}
-async function genFile(fmt,title,content){const b=BR(),tk=await chatAuth(),h={'Content-Type':'application/json'};if(tk)h.Authorization='Bearer '+tk;let r;
-  try{r=await fetch(b.base+GEN_ROUTE[fmt],{method:'POST',headers:h,body:JSON.stringify({title,content:genClean(fmt,content),format:fmt}),signal:timeout(60000)})}
-  catch(e){throw new Error(e.name==='AbortError'?'The backend timed out. A free Render server may be waking up; try again.':'Cannot reach the backend at '+b.base+'. Check Settings → Backend base URL.')}
-  let j={};try{j=await r.json()}catch(e){}
-  if(!r.ok||j.success===false||!j.downloadUrl)throw new Error((j.error&&j.error.message)||('The backend answered HTTP '+r.status+'. Is it running the new server.js?'));
-  const L=store.get('jarvis.genFiles',[]);L.unshift({filename:j.filename,format:j.format,sizeBytes:j.sizeBytes,downloadUrl:j.downloadUrl,title:title||'',at:new Date().toISOString()});store.set('jarvis.genFiles',L.slice(0,30));return j}
-function fileLink(j){const a=document.createElement('a');a.href=j.downloadUrl;a.rel='noopener';a.className='gl';a.setAttribute('download',j.filename);a.textContent='⬇ '+j.filename;return a}
-function announceFile(j){const d=addMsg('sys','Saved '+String(j.format||'').toUpperCase()+' · '+fSize(j.sizeBytes||0)+(j.pages?' · '+j.pages+(j.pages===1?' page':' pages'):''));d.appendChild(document.createTextNode(' '));d.appendChild(fileLink(j));
-  if(j.warning){const w=document.createElement('div');w.style.marginTop='4px';w.textContent='⚠ '+j.warning;d.appendChild(w)}return d}
-function saveBar(text){const w=document.createElement('div');w.className='chips';
-  [['pdf','Save as PDF'],['html','Save as HTML'],['txt','Save as TXT']].forEach(([f,l])=>{const c=chip(l,async()=>{if(c.dataset.busy)return;c.dataset.busy=1;c.textContent='Saving…';
-    try{announceFile(await genFile(f,genTitle(text),text))}catch(e){addMsg('sys','Could not save '+GEN_LABEL[f]+': '+errText(e))}finally{c.textContent=l;delete c.dataset.busy}});w.appendChild(c)});return w}
-(function(){const q=id=>$('#'+id);let PIN='';
-  const say=(id,t,cls)=>{const e=q(id);e.textContent=t||'';e.className='note'+(cls?' '+cls:'');e.style.border='0'};
-  function row(f,extra){const r=document.createElement('div');r.className='gf';r.appendChild(fileLink(f));const m=document.createElement('small');m.textContent=String(f.format||'').toUpperCase()+' · '+fSize(f.sizeBytes||0);r.appendChild(m);if(extra)r.appendChild(extra);return r}
-  function renderList(){const L=q('gList');L.innerHTML='';const a=store.get('jarvis.genFiles',[]);if(!a.length){L.innerHTML='<div class="note" style="border:0">Nothing yet.</div>';return}
-    a.forEach((f,i)=>{const x=document.createElement('button');x.textContent='✕';x.title='Remove from this list';x.onclick=()=>{const n=store.get('jarvis.genFiles',[]);n.splice(i,1);store.set('jarvis.genFiles',n);renderList()};L.appendChild(row(f,x))})}
-  function close(){q('gen').classList.remove('open');q('gen').setAttribute('aria-hidden','true');PIN='';q('gPin').value='';q('gSrvList').innerHTML='';say('gSrvMsg','')}
-  window.openGen=()=>{getMe().then(m=>{q('gCreator').style.display=m&&m.is_creator?'':'none'});renderList();q('gOut').innerHTML='';say('gMsg','');q('gen').classList.add('open');q('gen').setAttribute('aria-hidden','false')};
-  async function create(){const content=q('gText').value,fmt=q('gFmt').value,title=q('gTitle').value.trim();if(!content.trim()){say('gMsg','Write some content first.','bad');return}
-    say('gMsg','Creating…');q('gGo').disabled=true;q('gOut').innerHTML='';
-    try{const j=await genFile(fmt,title||genTitle(content),content);say('gMsg','Done.','ok');const o=q('gOut');o.appendChild(fileLink(j));const m=document.createElement('div');m.className='note';m.style.border='0';m.textContent=fSize(j.sizeBytes||0)+(j.pages?' · '+j.pages+(j.pages===1?' page':' pages'):'')+(j.warning?' · ⚠ '+j.warning:'');o.appendChild(m);renderList()}
-    catch(e){say('gMsg',errText(e),'bad')}finally{q('gGo').disabled=false}}
-  async function srv(method,name){if(!/^[\x20-\x7E]+$/.test(PIN))throw new Error('Use plain keyboard characters for the PIN.');let r;
-    let tk;try{tk=await sbToken()}catch(e){throw new Error('Sign in as the Creator first.')}
-    try{r=await fetch(BR().base+'/api/files'+(name?'/'+encodeURIComponent(name):''),{method,headers:{'X-Admin-Pin':PIN,Authorization:'Bearer '+tk},signal:timeout(30000),cache:'no-store'})}catch(e){throw new Error('Cannot reach the backend.')}
-    let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j}
-  async function load(){PIN=q('gPin').value.trim();if(!PIN)return;say('gSrvMsg','Loading…');
-    try{const j=await srv('GET');const L=q('gSrvList');L.innerHTML='';say('gSrvMsg',j.count+' file(s), '+fSize(j.totalBytes||0),'ok');
-      j.files.forEach(f=>{const x=document.createElement('button');x.textContent='Delete';x.onclick=async()=>{try{await srv('DELETE',f.filename);load()}catch(e){say('gSrvMsg',e.message,'bad')}};L.appendChild(row(f,x))})}
-    catch(e){say('gSrvMsg',e.message,'bad')}}
-  q('mFiles').onclick=()=>{$('#menu').classList.remove('open');window.openGen()};
-  q('gClose').onclick=close;q('gGo').onclick=create;q('gLoad').onclick=load;q('gPin').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
-  q('gClear').onclick=()=>{store.set('jarvis.genFiles',[]);renderList()};
-  q('gLast').onclick=()=>{const l=[...S.log].reverse().find(x=>x.role==='assistant');if(!l){say('gMsg','There is no reply yet.','bad');return}q('gText').value=l.text;q('gTitle').value=genTitle(l.text);say('gMsg','')};
-  q('gen').addEventListener('click',e=>{if(e.target.id==='gen')close()});
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&q('gen').classList.contains('open'))close()});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){PIN='';q('gPin').value=''}});
-  q('bkDot').onclick=async()=>{BK.retried=0;const st=await bkCheck();addMsg('sys','Backend: '+st.text)};q('bkDot').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')q('bkDot').click()});
-})();
 
 /* ================= CREATOR BRAIN CONTROL (hidden) =================
    Tap the JARVIS title 5 times, enter the Admin PIN. The PIN is checked by the backend (ADMIN_PIN), lives only in memory here,
