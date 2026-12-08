@@ -46,3 +46,13 @@ function limited(req, perMin, bucket) {
 }
 
 module.exports = { env, setCors, sendJson, fail, readJson, authOk, clientIp, limited };
+
+/** Turns an unexpected exception into a message that says what broke, with keys and URLs removed. Full stack goes to the log. */
+function crash(req, res, e) {
+  const ref = Date.now().toString(36).slice(-6), path = String((req && req.url) || '').split('?')[0];
+  console.error('[error ' + ref + '] ' + path, (e && e.stack) || e);
+  const why = String((e && e.message) || e).replace(/https?:\/\/\S+/g, '[url]').replace(/(?:AQ\.|AIza|sk-|gsk_|nvapi-|eyJ|sb_secret_)[A-Za-z0-9._-]{8,}/g, '[hidden key]').slice(0, 200);
+  if (!res.headersSent) module.exports.fail(res, 500, 'Server error on ' + path + ': ' + why + ' (ref ' + ref + ', see Render logs)');
+  else res.end();
+}
+module.exports.crash = crash;

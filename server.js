@@ -118,7 +118,7 @@ async function createFile(req, res, fmt) {
   if (warning) out.warning = warning;
   sendJson(res, 200, out);
 }
-const guard = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => { console.error(e); if (!res.headersSent) fail(res, 500, 'internal error'); });
+const guard = (fn) => (req, res) => Promise.resolve(fn(req, res)).catch((e) => require('./jarvis-common').crash(req, res, e));
 for (const p of ['/generate-pdf', '/api/generate-pdf']) { app.options(p, guard((q, s) => createFile(q, s, 'pdf'))); app.post(p, guard((q, s) => createFile(q, s, 'pdf'))); }
 app.options('/api/generate-html', guard((q, s) => createFile(q, s, 'html'))); app.post('/api/generate-html', guard((q, s) => createFile(q, s, 'html')));
 app.options('/api/generate-file', guard((q, s) => createFile(q, s, null))); app.post('/api/generate-file', guard((q, s) => createFile(q, s, null)));

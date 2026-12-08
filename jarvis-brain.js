@@ -32,6 +32,12 @@ const crypto = require('crypto');
 const { env, setCors, sendJson, fail, readJson, clientIp, limited } = require('./jarvis-common');
 const identity = require('./jarvis-identity');
 const engine = require('./jarvis-engine');
+const common = require('./jarvis-common');
+// A partly uploaded update (new brain, old engine) used to fail every chat with no explanation.
+const missing = ['usableModel', 'badModel', 'validModel', 'looksSecret', 'redact'].filter((n) => typeof engine[n] !== 'function');
+const mismatch = missing.length ? 'Server files are from different versions: jarvis-engine.js is missing ' + missing.join(', ') + '. Upload the whole render-bridge-addon folder.' : '';
+if (mismatch) console.error('[startup] ' + mismatch);
+if (typeof common.crash !== 'function') throw new Error('jarvis-common.js is out of date. Upload the whole render-bridge-addon folder.');
 const imageMod = require('./jarvis-image');
 const routerMod = require('./jarvis-router');
 
@@ -360,7 +366,7 @@ async function me(req, res) {
 }
 
 /* ---------------------------------------------------------------- wiring */
-const guarded = (fn) => (req, res) => { Promise.resolve(fn(req, res)).catch(() => { if (!res.headersSent) fail(res, 500, 'internal error'); else res.end(); }); };
+const guarded = (fn) => (req, res) => { if (mismatch && req.method !== 'OPTIONS') { setCors(res); return fail(res, 500, mismatch); } Promise.resolve(fn(req, res)).catch((e) => common.crash(req, res, e)); };
 const imageH = guarded(imageMod.create({ authenticate, getConfig, callModel }));
 const routeH = guarded(routerMod.create({ authenticate, identityFor }));   // POST /route: local replies + intent routing (jarvis-router.js)
 const chatH = guarded(chat), adminH = guarded(admin), meH = guarded(me);
