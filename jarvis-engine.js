@@ -25,6 +25,9 @@ const clean = (v) => (typeof v === 'string' ? v.trim() : '');
 const SAFE_URL = /^(?:https:\/\/|http:\/\/(?:127\.0\.0\.1|localhost)[:/])/i;   // https only; plain http just for loopback
 const MODEL_RE = /^[A-Za-z0-9._:\/-]{3,120}$/;
 const validModel = (m) => (MODEL_RE.test(m || '') ? m : '');
+/** Rejects leftover placeholders, and ids without "vendor/" on OpenRouter, which answers "not a valid model ID". */
+const usableModel = (m, endpoint) => (validModel(m) && !/your[-_]|placeholder|model[-_]id/i.test(m) && (!/openrouter\.ai/i.test(endpoint || '') || m.includes('/')) ? m : '');
+const badModel = (out) => !!(out && /not a valid model|invalid model|model not found|no endpoints found/i.test(out.error || ''));
 
 /* ------------------------------------------------------------------ lanes */
 const CODE_HINT = /```|\[Attached file: [^\]]+\.(?:js|ts|py|html|css|json|java|kt|cs|php|sql|sh|yml|yaml|xml)\]|\b(?:bug|bugs|error|exception|stack ?trace|traceback|syntax|compile|npm|pip|node|nodejs|express|react|api|endpoint|sql|query|regex|function|script|server\.js|supabase|deploy|git|docker|termux|python|javascript|typescript|html|css|json)\b|(?:কোড|স্ক্রিপ্ট|এরর)/i;
@@ -105,6 +108,7 @@ function plan(cfg, lane, hasImages) {
 
 /** out.upstream: HTTP status from the provider, 0 = timeout, -1 = empty answer. */
 function shouldSwitch(out, cur, next, autoSwitch) {
+  if (badModel(out)) return true;                                           // a wrong id never fixes itself: always move on
   const up = out && out.upstream;
   if (up === undefined) return false;
   const modelProblem = up === 0 || up === -1 || up === 404 || up === 429 || up >= 500;
@@ -118,4 +122,4 @@ function health() {
   return { lanes: ['coder', 'editor', 'assistant', 'teacher'], coding_key: !!clean(env('CODING_API_KEY', '')), coding_model: validModel(clean(env('CODING_MODEL', ''))) || 'general', auto_model_switch: flag('AUTO_MODEL_SWITCH') };
 }
 
-module.exports = { SAFE_URL, pickLane, laneBlock, plan, shouldSwitch, health, validModel, flag, csv, textOf, _CODE_HINT: CODE_HINT };
+module.exports = { usableModel, badModel, SAFE_URL, pickLane, laneBlock, plan, shouldSwitch, health, validModel, flag, csv, textOf, _CODE_HINT: CODE_HINT };
