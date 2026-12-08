@@ -73,7 +73,7 @@ async function getConfig(force) {
   const envKey = clean(env('OPENROUTER_API_KEY', '')), rowKey = clean(row && row.api_key);
   const cfg = {
     endpoint: clean(row && row.endpoint) || clean(env('OPENROUTER_ENDPOINT', '')) || DEFAULTS.endpoint,
-    model: clean(row && row.model) || clean(env('OPENROUTER_MODEL', '')) || DEFAULTS.model,
+    model: [clean(row && row.model), clean(env('OPENROUTER_MODEL', ''))].find((m) => engine.usableModel(m, clean(row && row.endpoint) || clean(env('OPENROUTER_ENDPOINT', '')) || DEFAULTS.endpoint)) || DEFAULTS.model,
     api_key: rowKey || envKey,
     key_source: rowKey ? 'supabase' : (envKey ? 'env' : 'none'),
     custom_instructions: row && typeof row.custom_instructions === 'string' ? row.custom_instructions.trim() : DEFAULTS.custom_instructions,
@@ -150,7 +150,8 @@ function identityFor(auth, body) {
 
 /* ---------------------------------------------------------------- the model call */
 async function callModel(cfg, payload) {
-  const scrub = (s) => { s = String(s == null ? '' : s); return cfg.api_key ? s.split(cfg.api_key).join('[hidden]') : s; };
+  if (!engine.validModel(payload.model)) payload = Object.assign({}, payload, { model: DEFAULTS.model });   // final guard: every model call passes here
+  const scrub = (s) => { s = engine.redact(s == null ? '' : s); return cfg.api_key ? s.split(cfg.api_key).join('[hidden]') : s; };
   let r;
   try {
     r = await fetch(cfg.endpoint, {
@@ -217,11 +218,22 @@ async function chat(req, res) {
   else if (lane === 'coder' || lane === 'editor') payload.temperature = 0.2;   // steadier code
   if (typeof body.top_p === 'number') payload.top_p = Math.min(1, Math.max(0, body.top_p));
   let out, used;
+  const kept = route.chain.filter((c) => engine.usableModel(c.model, c.endpoint));
+  if (kept.length) route.chain = kept;
   for (let i = 0; i < route.chain.length; i++) {
     used = route.chain[i];
     out = await callModel(used, Object.assign({ model: used.model }, payload));
     if (out.status === 200 || i + 1 >= route.chain.length) break;
     if (!engine.shouldSwitch(out, used, route.chain[i + 1], route.autoSwitch)) break;
+  }
+  // last resort when the provider rejects the configured id: the built-in default, then OpenRouter's free router
+  if (out.status !== 200 && engine.badModel(out) && /openrouter\.ai/i.test(used.endpoint)) {
+    for (const model of [DEFAULTS.model, 'openrouter/free']) {
+      console.warn('[brain] model rejected: ' + used.model + ' -> trying ' + model);
+      used = Object.assign({}, used, { label: 'recovery', model });
+      out = await callModel(used, Object.assign({ model }, payload));
+      if (out.status === 200 || !engine.badModel(out)) break;
+    }
   }
   if (out.status !== 200) return fail(res, out.status, out.error);
   out.json.jarvis = { lane, route: used.label, switched: used !== route.chain[0] };   // no secrets: just which lane / route answered
@@ -286,6 +298,7 @@ async function admin(req, res) {
   if (typeof body.model === 'string' && body.model.trim()) {
     const m = body.model.trim();
     if (!/^[A-Za-z0-9._:\/-]{3,120}$/.test(m)) return fail(res, 400, 'Model ID may only use letters, digits and . _ : / -');
+    if (engine.looksSecret(m)) return fail(res, 400, 'That looks like an API key, not a model ID. Put keys in the API key field only.');
     patch.model = m;
   }
   if (typeof body.endpoint === 'string' && body.endpoint.trim()) {
