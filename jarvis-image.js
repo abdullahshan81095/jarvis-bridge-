@@ -1,9 +1,9 @@
 'use strict';
 /**
- * JARVIS photo generator (1.5):  POST /api/image   { prompt, aspect_ratio?, enhance? }
+ * Mizuku photo generator (1.5):  POST /api/image   { prompt, aspect_ratio?, enhance? }
  *   -> { ok, filename, downloadUrl, format, sizeBytes, prompt_used, model }
  *
- * 1. (optional) the normal JARVIS brain rewrites a Bangla / Banglish / English request into one detailed English prompt
+ * 1. (optional) the normal Mizuku brain rewrites a Bangla / Banglish / English request into one detailed English prompt
  *    and refuses unsafe requests.
  * 2. An image-output model on OpenRouter draws it (chat-completions with modalities ["image","text"]).
  * 3. The picture is checked, saved under DOWNLOAD_DIR and served by GET /downloads/<file>.
@@ -88,7 +88,7 @@ async function drawOnce(ep, key, model, prompt, aspect) {
   if (aspect) body.image_config = { aspect_ratio: aspect };
   let r;
   try {
-    r = await fetch(ep, { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://jarvis.local', 'X-Title': 'JARVIS' }, body: JSON.stringify(body), signal: AbortSignal.timeout(120000) });
+    r = await fetch(ep, { method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://jarvis.local', 'X-Title': 'Mizuku' }, body: JSON.stringify(body), signal: AbortSignal.timeout(120000) });
   } catch (e) { return { upstream: 0, error: 'The image service did not answer in time. Try again.' }; }
   let j = null; try { j = await r.json(); } catch (e) { /* not json */ }
   if (!r.ok || (j && j.error)) {
@@ -106,7 +106,7 @@ function create(deps) {
     if (req.method !== 'POST') return fail(res, 405, 'POST only');
     if (limited(req, 6, 'image')) return fail(res, 429, 'too many requests, slow down');
     const auth = await deps.authenticate(req);
-    if (!auth.ok) return fail(res, 401, 'Please sign in to JARVIS first.');
+    if (!auth.ok) return fail(res, 401, 'Please sign in to Mizuku first.');
     let body; try { body = await readJson(req, 64 * 1024); } catch (e) { return fail(res, 400, e.message); }
     const raw = clean(body && body.prompt).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
     if (raw.length < 3 || raw.length > 1000) return fail(res, 400, 'Describe the image in 3 to 1000 characters.');

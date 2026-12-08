@@ -1,12 +1,12 @@
 'use strict';
 /**
- * JARVIS local router (1.5.1): replaces the separate Python / FastAPI model service. No dependencies, no network, no model file.
+ * Mizuku local router (1.5.1): replaces the separate Python / FastAPI model service. No dependencies, no network, no model file.
  *
  *   POST /route   { text, threshold?, mode?, charge? }   (sign-in required, same as /api/chat)
  *
  *   1. Short greetings / identity questions (assalamu alaikum, hi, kemon acho, tumi ke, who made you, thanks, bye)
  *      are answered right here, for free, in the user's language (English, Banglish or Bangla script).
- *   2. Everything else is classified as  coding | image | search | chat  and mapped to the JARVIS 1.5 lane and endpoint
+ *   2. Everything else is classified as  coding | image | search | chat  and mapped to the Mizuku 1.5 lane and endpoint
  *      the app should call next (/api/chat with a lane, /api/image, /search).
  *
  * Authority comes from the verified sign-in (jarvis-brain.authenticate + jarvis-identity), never from the request body:
@@ -48,11 +48,11 @@ const SMALL = [
   ['bye', 'bye+|goodbye|good\\s*bye|see\\s*(?:you|ya)|allah\\s*hafez|khuda\\s*hafez|khoda\\s*hafez|good\\s*night|shu[bv]ho\\s*ratri|বিদায়|আল্লাহ\\s*হাফেজ|খোদা\\s*হাফেজ|শুভ\\s*রাত্রি'],
   ['thanks', 'thanks?|thank\\s*(?:you|u)|thx|tysm|dhonn?[oy]?badh?|dhanyabad|shukriya|shukria|ধন্যবাদ|শুক্রিয়া|থ্যাংক\\s*ইউ|থ্যাঙ্কস'],
   ['maker', '(?:tomake|apnake|tomay|apnaye)\\s*ke\\s*(?:banaise|banaiche|baniyechhe|baniyeche|baniyese|banalo)|who\\s*(?:made|created|built|developed|programmed)\\s*(?:you|u)|who\\s*is\\s*your\\s*(?:creator|owner|developer|maker)|whos\\s*your\\s*(?:creator|owner|developer|maker)|tomar\\s*(?:malik|creator|owner)\\s*ke|(?:তোমাকে|আপনাকে)\\s*কে\\s*(?:বানিয়েছে|বানাইছে|বানাল)|(?:তোমার|আপনার)\\s*(?:মালিক|স্রষ্টা)\\s*কে'],
-  ['identity', '(?:tumi|tmi|apni|tui)\\s*ke(?:\\s*(?:go|ho|bolo))?|ke\\s*(?:tumi|apni)|(?:tomar|apnar|tor)\\s*nam\\s*ki|who\\s*are\\s*(?:you|u)|what\\s*is\\s*your\\s*name|whats\\s*your\\s*name|what\\s*are\\s*you|introduce\\s*yourself|tell\\s*me\\s*about\\s*yourself|are\\s*you\\s*jarvis|(?:tumi|apni)\\s*ki\\s*(?:jarvis|ai|bot)|(?:তুমি|আপনি|তুই)\\s*কে|(?:তোমার|আপনার)\\s*নাম\\s*(?:কি|কী)'],
+  ['identity', '(?:tumi|tmi|apni|tui)\\s*ke(?:\\s*(?:go|ho|bolo))?|ke\\s*(?:tumi|apni)|(?:tomar|apnar|tor)\\s*nam\\s*ki|who\\s*are\\s*(?:you|u)|what\\s*is\\s*your\\s*name|whats\\s*your\\s*name|what\\s*are\\s*you|introduce\\s*yourself|tell\\s*me\\s*about\\s*yourself|are\\s*you\\s*(?:mizuku|jarvis)|(?:tumi|apni)\\s*ki\\s*(?:mizuku|jarvis|ai|bot)|(?:তুমি|আপনি|তুই)\\s*কে|(?:তোমার|আপনার)\\s*নাম\\s*(?:কি|কী)'],
   ['how', 'kemon\\s*(?:acho|achho|aso|asho|achen|ache)|kemn\\s*(?:acho|achen)|kmn\\s*(?:acho|aso|achen)|ki\\s*khobor|ki\\s*obostha|how\\s*(?:are|r)\\s*(?:you|u|ya)|how\\s*do\\s*you\\s*do|hows\\s*it\\s*going|how\\s*is\\s*it\\s*going|how\\s*are\\s*things|whats\\s*up|wassup|sup|কেমন\\s*আছ(?:ো|েন|িস)?|(?:কি|কী)\\s*খবর'],
   ['hello', 'hi+|hii+|hello+|helo|hey+|heya|hola|yo|namaskar|good\\s*(?:morning|afternoon|evening)|gm|shu[bv]ho\\s*(?:sokal|shondha)|হ্যালো|হ্যাল্লো|হাই|হেই|নমস্কার|শুভ\\s*(?:সকাল|সন্ধ্যা)'],
 ].map(([id, src]) => [id, W(src, 'giu')]);
-const FILLER = new Set(['jarvis', 'jarbis', 'jarvish', 'jarvice', 'boss', 'bhai', 'bro', 'sir', 'maam', 'mam', 'madam', 'ok', 'okay', 'ji', 'dear', 'please', 'plz', 'pls', 'tumi', 'apni', 'tmi', 'ki', 'ar', 'r', 'ei', 'the', 'a', 'there', 'you', 'u', 'ami', 'jarvis', 'জারভিস', 'বস', 'ভাই', 'তুমি', 'আপনি', 'কি', 'কী', 'স্যার', 'ম্যাম', 'আর', 'প্লিজ']);
+const FILLER = new Set(['mizuku', 'jarvis', 'jarbis', 'jarvish', 'jarvice', 'boss', 'bhai', 'bro', 'sir', 'maam', 'mam', 'madam', 'ok', 'okay', 'ji', 'dear', 'please', 'plz', 'pls', 'tumi', 'apni', 'tmi', 'ki', 'ar', 'r', 'ei', 'the', 'a', 'there', 'you', 'u', 'ami', 'jarvis', 'জারভিস', 'বস', 'ভাই', 'তুমি', 'আপনি', 'কি', 'কী', 'স্যার', 'ম্যাম', 'আর', 'প্লিজ']);
 
 /** Which small-talk rules does the text hit, and is that ALL it says? ("hi, fix my python bug" is not small talk.) */
 function smallTalk(text) {
@@ -77,9 +77,9 @@ function languageOf(text) {
 
 const ORDER = ['salam', 'hello', 'how', 'identity', 'maker', 'thanks', 'bye'];
 const SAY = {
-  en: { salam: 'Wa alaikum assalam', hello: 'Hello', how: "I'm doing great and ready to help", identity: "I'm JARVIS, your personal AI assistant, created by Abdullah Shan", maker: 'I was created by Abdullah Shan', thanks: "You're welcome", bye: "Goodbye! I'm here whenever you need me", ask: 'What can I do for you?' },
-  'bn-latn': { salam: 'Wa alaikum assalam', hello: 'Hello', how: 'Ami bhalo achi', identity: (f) => 'Ami JARVIS, ' + (f ? 'apnar' : 'tomar') + ' personal AI assistant. Amake Abdullah Shan baniyechhen', maker: 'Amake Abdullah Shan baniyechhen', thanks: 'Shagotom, aro kichu lagle bolo', bye: 'Allah hafez! Dorkar hole abar daak diyo', ask: (f) => (f ? 'Bolun, ki korte pari?' : 'Bolo, ki korte pari?') },
-  bn: { salam: 'ওয়া আলাইকুম আসসালাম', hello: 'হ্যালো', how: 'আমি ভালো আছি', identity: 'আমি JARVIS, আপনার ব্যক্তিগত AI সহকারী। আমাকে আবদুল্লাহ শান তৈরি করেছেন', maker: 'আমাকে আবদুল্লাহ শান তৈরি করেছেন', thanks: 'স্বাগতম, আরও কিছু লাগলে বলুন', bye: 'আল্লাহ হাফেজ! দরকার হলে আবার ডাকবেন', ask: 'বলুন, কী করতে পারি?' },
+  en: { salam: 'Wa alaikum assalam', hello: 'Hello', how: "I'm doing great and ready to help", identity: "I'm Mizuku, your personal AI assistant, created by Abdullah Shan", maker: 'I was created by Abdullah Shan', thanks: "You're welcome", bye: "Goodbye! I'm here whenever you need me", ask: 'What can I do for you?' },
+  'bn-latn': { salam: 'Wa alaikum assalam', hello: 'Hello', how: 'Ami bhalo achi', identity: (f) => 'Ami Mizuku, ' + (f ? 'apnar' : 'tomar') + ' personal AI assistant. Amake Abdullah Shan baniyechhen', maker: 'Amake Abdullah Shan baniyechhen', thanks: 'Shagotom, aro kichu lagle bolo', bye: 'Allah hafez! Dorkar hole abar daak diyo', ask: (f) => (f ? 'Bolun, ki korte pari?' : 'Bolo, ki korte pari?') },
+  bn: { salam: 'ওয়া আলাইকুম আসসালাম', hello: 'হ্যালো', how: 'আমি ভালো আছি', identity: 'আমি Mizuku, আপনার ব্যক্তিগত AI সহকারী। আমাকে আবদুল্লাহ শান তৈরি করেছেন', maker: 'আমাকে আবদুল্লাহ শান তৈরি করেছেন', thanks: 'স্বাগতম, আরও কিছু লাগলে বলুন', bye: 'আল্লাহ হাফেজ! দরকার হলে আবার ডাকবেন', ask: 'বলুন, কী করতে পারি?' },
 };
 
 /** Address by the VERIFIED role: Boss (creator), Ma'am (superuser), the user's own name, or nobody. Regular users are never "Boss". */
@@ -201,7 +201,7 @@ function create(deps) {
     if (req.method !== 'POST') return fail(res, 405, 'POST only');
     if (limited(req, 60, 'route')) return fail(res, 429, 'too many requests, slow down');
     const auth = await deps.authenticate(req);
-    if (!auth.ok) return fail(res, 401, 'Please sign in to JARVIS first.');
+    if (!auth.ok) return fail(res, 401, 'Please sign in to Mizuku first.');
     let body; try { body = await readJson(req, 64 * 1024); } catch (e) { return fail(res, e.message === 'body too large' ? 413 : 400, e.message); }
     body = body && typeof body === 'object' ? body : {};
     if (typeof body.text !== 'string' || !body.text.trim()) return fail(res, 400, 'text must be a non-empty string');

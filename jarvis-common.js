@@ -1,5 +1,5 @@
 'use strict';
-// Shared helpers for the JARVIS bridge add-ons (no dependencies, Node 18+).
+// Shared helpers for the Mizuku bridge add-ons (no dependencies, Node 18+).
 const env = (k, d) => (process.env[k] !== undefined && process.env[k] !== '' ? process.env[k] : d);
 
 function setCors(res) {

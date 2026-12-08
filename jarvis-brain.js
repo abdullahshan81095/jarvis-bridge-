@@ -1,6 +1,6 @@
 'use strict';
 /**
- * JARVIS "brain" for your Render bridge:
+ * Mizuku "brain" for your Render bridge:
  *
  *   POST /api/chat   (aliases: /chat, /v1/chat/completions)   AI proxy. The OpenRouter key never leaves the server.
  *   POST /api/image                                           Photo generator (see jarvis-image.js). Sign-in required.
@@ -108,7 +108,7 @@ async function sbJson(path, headers) {
 
 /**
  * Checks the Authorization header.
- *   { ok:true,  via:'session', user, profile, roleRow }   a real, verified JARVIS sign-in (Supabase verified the token)
+ *   { ok:true,  via:'session', user, profile, roleRow }   a real, verified Mizuku sign-in (Supabase verified the token)
  *   { ok:true,  via:'bridge' | 'open' }                    shared BRIDGE_TOKEN or open mode: no verified person, never a creator
  *   { ok:false }                                           not allowed
  * Identity comes from the VERIFIED token. Whatever the app says about itself in the request body is only a display-name hint.
@@ -125,9 +125,9 @@ async function authenticate(req) {
   let user;
   try {
     const r = await fetch(sbUrl() + '/auth/v1/user', { headers: { apikey: clean(env('SUPABASE_ANON_KEY', '')) || sbKey(), Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(8000) });
-    if (!r.ok) { console.warn('[auth] Supabase /auth/v1/user answered ' + r.status + ' for a sign-in token. If valid users get this, set SUPABASE_ANON_KEY (the publishable key) and check SUPABASE_URL is the same project the app uses.'); return { ok: false }; }
+    if (!r.ok) return { ok: false };
     user = await r.json();
-  } catch (e) { console.warn('[auth] could not reach Supabase to verify a sign-in token: ' + (e && e.message)); return { ok: false }; }
+  } catch (e) { return { ok: false }; }
   if (!user || !user.id || !identity.UUID_RE.test(String(user.id))) return { ok: false };
   // profile (display name) and role (creator / superuser) come from tables only the server may read the role of
   let profile = null, roleRow = null;
@@ -155,7 +155,7 @@ async function callModel(cfg, payload) {
   try {
     r = await fetch(cfg.endpoint, {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + cfg.api_key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://jarvis.local', 'X-Title': 'JARVIS' },
+      headers: { Authorization: 'Bearer ' + cfg.api_key, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://jarvis.local', 'X-Title': 'Mizuku' },
       body: JSON.stringify(payload), signal: AbortSignal.timeout(110000),
     });
   } catch (e) { return { status: 504, error: 'The AI provider did not answer in time. Try again.', upstream: 0 }; }
@@ -173,13 +173,27 @@ async function callModel(cfg, payload) {
   return { status: 200, json: { id: j.id, model: j.model, choices: j.choices, usage: j.usage } };
 }
 
+/* ---------------------------------------------------------------- speed + language defaults (1.6) */
+const LANG_DEFAULT = 'LANGUAGE: Default to English. Reply in English to English messages, greetings and general questions. If the user writes in Bangla (Bengali script), reply in clear, natural Bangla; if they write Banglish (Bangla in Latin letters), reply in natural Banglish; if they write another language, reply in that language. Follow the language of the latest user message. Keep code, file names and commands in English.';
+const KEEP_TURNS = 16;                 // last N user/assistant messages sent to the model
+/** Smaller prompts answer faster: keep the system messages and the last KEEP_TURNS others; shorten long OLD text replies (never the last 4, never images). */
+function compactMessages(msgs) {
+  const sysMsgs = msgs.filter((m) => m.role === 'system');
+  let rest = msgs.filter((m) => m.role !== 'system');
+  if (rest.length > KEEP_TURNS) rest = rest.slice(-KEEP_TURNS);
+  const n = rest.length;
+  rest = rest.map((m, i) => (typeof m.content === 'string' && i < n - 4 && m.content.length > 4000)
+    ? { role: m.role, content: m.content.slice(0, 2400) + '\n...[older text shortened]...\n' + m.content.slice(-800) } : m);
+  return sysMsgs.concat(rest);
+}
+
 async function chat(req, res) {
   setCors(res);
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   if (req.method !== 'POST') return fail(res, 405, 'POST only');
   if (limited(req, 40, 'chat')) return fail(res, 429, 'too many requests, slow down');
   const auth = await authenticate(req);
-  if (!auth.ok) return fail(res, 401, 'Please sign in to JARVIS first.');
+  if (!auth.ok) return fail(res, 401, 'Please sign in to Mizuku first.');
   let body;
   try { body = await readJson(req, CHAT_BODY_LIMIT); } catch (e) { return fail(res, e.message === 'body too large' ? 413 : 400, e.message); }
   const input = body && body.messages;
@@ -193,11 +207,12 @@ async function chat(req, res) {
   const lane = engine.pickLane(body.mode, msgs);
   const hasImages = msgs.some((m) => Array.isArray(m.content) && m.content.some((p) => p && p.type === 'image_url'));
   const route = engine.plan(cfg, lane, hasImages);   // coder/editor: CODING_API_KEY first, general key as fallback; models switch only with AUTO_MODEL_SWITCH
-  if (!route.chain.length) return fail(res, 503, 'The JARVIS brain has no API key yet. The creator can add one in Creator Brain Control.');
+  if (!route.chain.length) return fail(res, 503, 'The Mizuku brain has no API key yet. The creator can add one in Creator Brain Control.');
   const who = identityFor(auth, body);
-  const sys = identity.buildSystemPrompt(cfg.custom_instructions, who) + engine.laneBlock(lane);   // creator's base text + this user's identity + lane rules, always first
+  const hasLang = msgs.some((m) => m.role === 'system' && typeof m.content === 'string' && /LANGUAGE:/i.test(m.content));   // the app already sent its own language rule
+  const sys = identity.buildSystemPrompt(cfg.custom_instructions, who) + engine.laneBlock(lane) + (hasLang ? '' : '\n\n' + LANG_DEFAULT);   // creator's base text + this user's identity + lane rules, always first
   const payload = { stream: false, max_tokens: Math.min(32000, Math.max(16, parseInt(body.max_tokens) || 8192)),
-    messages: [{ role: 'system', content: sys }].concat(msgs) };
+    messages: [{ role: 'system', content: sys }].concat(compactMessages(msgs)) };
   if (typeof body.temperature === 'number') payload.temperature = Math.min(2, Math.max(0, body.temperature));
   else if (lane === 'coder' || lane === 'editor') payload.temperature = 0.2;   // steadier code
   if (typeof body.top_p === 'number') payload.top_p = Math.min(1, Math.max(0, body.top_p));
@@ -309,7 +324,7 @@ async function me(req, res) {
   if (req.method !== 'GET' && req.method !== 'POST') return fail(res, 405, 'GET or POST only');
   if (limited(req, 60, 'me')) return fail(res, 429, 'too many requests, slow down');
   const auth = await authenticate(req);
-  if (!auth.ok) return fail(res, 401, 'Please sign in to JARVIS first.');
+  if (!auth.ok) return fail(res, 401, 'Please sign in to Mizuku first.');
   if (req.method === 'GET') return sendJson(res, 200, { ok: true, me: meView(identityFor(auth, null)) });
 
   if (auth.via !== 'session') return fail(res, 401, 'Sign in to save your name.');
@@ -360,7 +375,7 @@ function register(app) {
 
 /** Safe to show on /health (no secrets). */
 function health() {
-  return { supabase: sbOn(), project: sbOn() ? (/^https?:\/\/([^.\/]+)\./.exec(sbUrl()) || [])[1] || null : null, admin: !!adminPin(), chat_auth: clean(env('BRIDGE_TOKEN', '')) || sbOn() ? 'required' : 'open', identity: 'per-user', creator_lock: sbOn() ? 'session+pin' : 'needs-supabase', engine: engine.health(), router: routerMod.health(), image:!!(clean(env('IMAGE_API_KEY', '')) || clean(env('OPENROUTER_API_KEY', ''))) };
+  return { supabase: sbOn(), admin: !!adminPin(), chat_auth: clean(env('BRIDGE_TOKEN', '')) || sbOn() ? 'required' : 'open', identity: 'per-user', creator_lock: sbOn() ? 'session+pin' : 'needs-supabase', engine: engine.health(), router: routerMod.health(), image:!!(clean(env('IMAGE_API_KEY', '')) || clean(env('OPENROUTER_API_KEY', ''))) };
 }
 
-module.exports = { handle, register, health, getConfig, publicView, DEFAULTS, authenticate, identityFor, adminGuard, _reset: () => { cache = null; verified.clear(); fails.clear(); globalFails = []; } };
+module.exports = { compactMessages, LANG_DEFAULT, handle, register, health, getConfig, publicView, DEFAULTS, authenticate, identityFor, adminGuard, _reset: () => { cache = null; verified.clear(); fails.clear(); globalFails = []; } };

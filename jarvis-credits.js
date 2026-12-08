@@ -1,6 +1,6 @@
 'use strict';
 /**
- * JARVIS credits (1.5.2): the "normal user" allowance, now persistent.
+ * Mizuku credits (1.5.2): the "normal user" allowance, now persistent.
  *
  *   Normal user       CREDITS_LIMIT credits (default 10) per CREDITS_WINDOW_HOURS (default 6).
  *                     The window starts at the first credit you spend; when it ends the full allowance is back.
@@ -30,7 +30,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const emails = (k) => String(env(k, '')).split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
 /**
- * The role that counts for credits. Stricter than "what JARVIS calls you":
+ * The role that counts for credits. Stricter than "what Mizuku calls you":
  *   - needs a real Supabase-verified session (via:'session' + verified user id); bridge-token / open / unsigned callers are always 'user'
  *   - creator    = identity says creator (user_roles row, CREATOR_USER_IDS or a CONFIRMED creator email: all server-side facts)
  *   - superuser  = user_roles row 'superuser', or a CONFIRMED email in SUPERUSER_EMAILS.

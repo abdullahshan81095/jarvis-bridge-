@@ -1,6 +1,6 @@
 'use strict';
 /**
- * JARVIS add-on for your Render bridge: POST /tts (ElevenLabs voice proxy) and POST /search (web lookup).
+ * Mizuku add-on for your Render bridge: POST /tts (ElevenLabs voice proxy) and POST /search (web lookup).
  * No dependencies (Node 18+). Works with Express (see register()) or plain http (see server.js).
  *
  * Environment variables (set them in Render -> Environment, never in the app):

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * JARVIS 1.4 bridge (Render Web Service). Start command: node server.js
+ * Mizuku 1.4 bridge (Render Web Service). Start command: node server.js
  *
  * Routes
  *   GET  /                              status page
@@ -46,7 +46,7 @@ const MAX_CONTENT = 400000;
 /* ------------------------------------------------------------ basic routes */
 app.get('/', (req, res) => {
   setCors(res);
-  res.type('html').send('<!doctype html><meta charset="utf-8"><title>JARVIS bridge</title><body style="font-family:system-ui;background:#0b0710;color:#eee;padding:24px"><h2>JARVIS bridge is online</h2><p>Health check: <a style="color:#ff6b6b" href="/health">/health</a></p></body>');
+  res.type('html').send('<!doctype html><meta charset="utf-8"><title>Mizuku bridge</title><body style="font-family:system-ui;background:#0b0710;color:#eee;padding:24px"><h2>Mizuku bridge is online</h2><p>Health check: <a style="color:#ff6b6b" href="/health">/health</a></p></body>');
 });
 
 app.get('/health', (req, res) => {
@@ -76,7 +76,7 @@ const origin = (req) => (env('PUBLIC_URL', '') || (req.protocol + '://' + req.ge
 function makePdf(title, content) {
   let PDFDocument; try { PDFDocument = require('pdfkit'); } catch (e) { return Promise.reject(Object.assign(new Error('PDF support is not installed on the server (npm install pdfkit).'), { status: 503 })); }
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 56, bufferPages: true, info: { Title: title.slice(0, 120), Creator: 'JARVIS' } });
+    const doc = new PDFDocument({ margin: 56, bufferPages: true, info: { Title: title.slice(0, 120), Creator: 'Mizuku' } });
     const chunks = []; doc.on('data', (c) => chunks.push(c)); doc.on('error', reject);
     doc.on('end', () => resolve({ buf: Buffer.concat(chunks), pages }));
     doc.font('Helvetica-Bold').fontSize(20).text(title, { paragraphGap: 10 });
@@ -97,14 +97,14 @@ async function createFile(req, res, fmt) {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   if (limited(req, 30, 'gen')) return fail(res, 429, 'too many requests, slow down');
   const auth = await brain.authenticate(req);
-  if (!auth.ok) return fail(res, 401, 'Please sign in to JARVIS first.');
+  if (!auth.ok) return fail(res, 401, 'Please sign in to Mizuku first.');
   const body = req.body || {};
   fmt = fmt || String(body.format || 'txt').toLowerCase();
   if (!TYPES[fmt]) return fail(res, 400, 'format must be one of: ' + Object.keys(TYPES).join(', '));
   const content = typeof body.content === 'string' ? body.content : '';
   if (!content.trim()) return fail(res, 400, 'content is empty');
   if (content.length > MAX_CONTENT) return fail(res, 413, 'content is too long');
-  const title = String(body.title || 'JARVIS file').replace(/[\r\n]+/g, ' ').trim().slice(0, 120) || 'JARVIS file';
+  const title = String(body.title || 'Mizuku file').replace(/[\r\n]+/g, ' ').trim().slice(0, 120) || 'Mizuku file';
   let buf, pages, warning;
   try {
     if (fmt === 'pdf') ({ buf, pages } = await makePdf(title, content));
@@ -156,5 +156,5 @@ addon.register(app);
 
 app.use((req, res) => fail(res, 404, 'no such route: ' + req.method + ' ' + req.path));
 const port = process.env.PORT || 8787;
-if (require.main === module) app.listen(port, () => console.log('JARVIS bridge 1.4 on :' + port));
+if (require.main === module) app.listen(port, () => console.log('Mizuku bridge 1.4 on :' + port));
 module.exports = app;

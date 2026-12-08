@@ -9,13 +9,13 @@ const intent = (t, th) => router.classify(t, { threshold: th === undefined ? 0.5
 
 console.log('A. direct local replies');
 for (const t of ['assalamu alaikum', 'Assalamualaikum!', 'As-salamu alaykum', 'আসসালামু আলাইকুম', 'walaikum assalam']) ok(/assalam|আসসালাম/.test(reply(t, SAM)), 'greeting "' + t + '" answered locally');
-ok(/^Hello, Sam\./.test(reply('hi', SAM)) && /^Hello\./.test(reply('Hello Jarvis', NONAME)), 'hi / hello jarvis answered');
+ok(/^Hello, Sam\./.test(reply('hi', SAM)) && /^Hello\./.test(reply('Hello Mizuku', NONAME)), 'hi / hello jarvis answered');
 ok(/^Ami bhalo achi, Sam\. Bolo/.test(reply('kemon acho?', SAM)), 'kemon acho -> Banglish reply (informal tumi)');
-ok(/Ami JARVIS, tomar personal AI assistant\. Amake Abdullah Shan baniyechhen/.test(reply('tumi ke', NONAME)), 'tumi ke -> identity, mirrors "tumi"');
+ok(/Ami Mizuku, tomar personal AI assistant\. Amake Abdullah Shan baniyechhen/.test(reply('tumi ke', NONAME)), 'tumi ke -> identity, mirrors "tumi"');
 ok(/apnar/.test(reply('apni ke', SAM)), 'apni ke -> formal "apnar"');
-ok(/^আমি JARVIS/.test(reply('তুমি কে', NONAME)) && /ওয়া আলাইকুম আসসালাম/.test(reply('আসসালামু আলাইকুম', NONAME)), 'Bangla script in -> Bangla script out');
+ok(/^আমি Mizuku/.test(reply('তুমি কে', NONAME)) && /ওয়া আলাইকুম আসসালাম/.test(reply('আসসালামু আলাইকুম', NONAME)), 'Bangla script in -> Bangla script out');
 ok(/created by Abdullah Shan/.test(reply('who are you', NONAME)) && /created by Abdullah Shan/.test(reply('who made you', NONAME)), 'English identity + creator questions');
-ok(/Wa alaikum assalam.*Ami bhalo achi.*Ami JARVIS/.test(reply('salam, kemon acho, tumi ke', NONAME)), 'combined greeting + how + identity in one reply');
+ok(/Wa alaikum assalam.*Ami bhalo achi.*Ami Mizuku/.test(reply('salam, kemon acho, tumi ke', NONAME)), 'combined greeting + how + identity in one reply');
 ok(/welcome/i.test(reply('thanks', SAM)) && /Goodbye/.test(reply('bye', SAM)) && /Shagotom/.test(reply('dhonnobad', SAM)), 'thanks / bye');
 ok(reply('hi, fix my python bug', SAM) === null && reply('hello can you write a function', SAM) === null, 'a greeting followed by a real request is NOT small talk');
 ok(reply('salamander facts', SAM) === null && reply('tell me a joke', SAM) === null, 'look-alike words and normal chat are not small talk');

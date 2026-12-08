@@ -10,7 +10,7 @@ const U = (t) => [{ role: 'user', content: t }];
 ok(engine.pickLane('coder', U('hi')) === 'coder' && engine.pickLane('editor', U('hi')) === 'editor' && engine.pickLane('teacher', U('hi')) === 'teacher', 'explicit modes win');
 ok(engine.pickLane('auto', U('server.js e error ashche, fix kore daw')) === 'coder', 'auto + Banglish code question -> coder');
 ok(engine.pickLane(undefined, U('Write a python function to reverse a string')) === 'coder', 'no mode + code request -> coder');
-ok(engine.pickLane('auto', U('kal sokal 7 tay alarm dao')) === 'assistant' && engine.pickLane('auto', U('Good morning Jarvis')) === 'assistant', 'daily talk -> assistant');
+ok(engine.pickLane('auto', U('kal sokal 7 tay alarm dao')) === 'assistant' && engine.pickLane('auto', U('Good morning Mizuku')) === 'assistant', 'daily talk -> assistant');
 ok(engine.pickLane('auto', [{ role: 'user', content: [{ type: 'text', text: 'fix this ```js\nlet a\n```' }] }]) === 'coder', 'vision-style content arrays are read too');
 ok(/Cause:/.test(engine.laneBlock('coder')) && /What changed/.test(engine.laneBlock('coder')) && /Issues:/.test(engine.laneBlock('editor')) && /DEVICE ACTIONS/.test(engine.laneBlock('assistant')) && engine.laneBlock('teacher') === '', 'each lane has its own rules');
 

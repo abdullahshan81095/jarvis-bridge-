@@ -1,6 +1,6 @@
 'use strict';
 /**
- * JARVIS engine (1.5): lanes + per-lane prompts + key/model routing with fallback.
+ * Mizuku engine (1.5): lanes + per-lane prompts + key/model routing with fallback.
  *
  *   pickLane(mode, messages)             'coder' | 'editor' | 'teacher' | 'assistant'
  *   laneBlock(lane)                      extra system text appended to the first system message ('' for teacher)
@@ -14,6 +14,7 @@
  *   CODING_ENDPOINT           https chat-completions URL for CODING_API_KEY (default: the general endpoint)
  *   AUTO_MODEL_SWITCH=true    when a model is rate limited / down / empty, try the next model in the list
  *   CODING_FALLBACK_MODELS    comma list tried after CODING_MODEL (only with AUTO_MODEL_SWITCH)
+ *   FAST_MODELS=a,b           tried first for everyday chat (only with AUTO_MODEL_SWITCH)
  *   FALLBACK_MODELS           comma list tried after the general model (only with AUTO_MODEL_SWITCH)
  */
 const { env } = require('./jarvis-common');
@@ -91,6 +92,10 @@ function plan(cfg, lane, hasImages) {
     const model = validModel(clean(env('CODING_MODEL', ''))) || cfg.model;
     chain.push({ label: 'coding', endpoint, api_key: key, model });
     if (autoSwitch) for (const m of csv('CODING_FALLBACK_MODELS').filter(validModel)) chain.push({ label: 'coding-fallback', endpoint, api_key: key, model: m });
+  }
+  // everyday chat: try the quick models first (needs AUTO_MODEL_SWITCH); the general brain stays as backup
+  if (autoSwitch && !hasImages && !['coder', 'editor', 'teacher'].includes(lane)) {
+    for (const m of csv('FAST_MODELS').filter(validModel)) chain.push({ label: 'fast', endpoint: base.endpoint, api_key: base.api_key, model: m });
   }
   chain.push(base);                                                        // the general brain is always the last resort
   if (autoSwitch) for (const m of csv('FALLBACK_MODELS').filter(validModel)) chain.push({ label: 'fallback', endpoint: base.endpoint, api_key: base.api_key, model: m });
